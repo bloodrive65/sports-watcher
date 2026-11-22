@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Sports Watcher · NFL Live Scores</title>
-<meta name="description" content="Live NFL scores, game clock, quarter, down and distance.">
+<title>Sports Watcher · Live Football Scores</title>
+<meta name="description" content="Live NFL and college football scores, game clock, quarter, down and distance.">
 <meta name="theme-color" content="#120c09">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.v9.css">
+<link rel="stylesheet" href="styles.v10.css">
 <script>
   // Embedded on another site (e.g. Wix)? Go transparent so the host page shows through.
   // Optional: ?bg=1e1e22 forces a solid background color instead.
@@ -47,6 +47,11 @@
   </div>
 </header>
 
+<nav class="tabs" aria-label="League">
+  <button class="tab league" data-league="nfl">NFL</button>
+  <button class="tab league" data-league="cfb">College</button>
+</nav>
+
 <main id="games" aria-live="polite">
   <div class="card skeleton"></div>
 </main>
@@ -58,6 +63,6 @@
   <span>Data: ESPN</span>
 </footer>
 
-<script src="app.v3.js"></script>
+<script src="app.v4.js"></script>
 </body>
 </html>

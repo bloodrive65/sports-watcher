@@ -1,7 +1,11 @@
-// NFL Live Scores — pulls ESPN's public scoreboard feed and renders
+// Sports Watcher (NFL + College Football) — pulls ESPN's public scoreboard feed and renders
 // Live-Activity-style cards. Auto-refreshes every 15s during live games.
 (() => {
-  const API = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard";
+  const BASE = "https://site.api.espn.com/apis/site/v2/sports/football/";
+  const LEAGUES = {
+    nfl: { name: "NFL", url: BASE + "nfl/scoreboard" },
+    cfb: { name: "College", url: BASE + "college-football/scoreboard?groups=80&limit=300" }, // all FBS games
+  };
   const LIVE_MS = 15000, IDLE_MS = 60000;
   const $ = (s) => document.querySelector(s);
   const gamesEl = $("#games"), pickEl = $("#pick");
@@ -14,7 +18,10 @@
   })();
 
   // Remember a manually chosen game (cleared automatically once it drops off the schedule)
-  let current = store.getItem("nfl-game") || "";
+  const qs = new URLSearchParams(location.search);
+  let league = LEAGUES[qs.get("league")] ? qs.get("league") : (LEAGUES[store.getItem("sw-league")] ? store.getItem("sw-league") : "nfl");
+  const gameKey = () => `${league}-game`;
+  let current = store.getItem(gameKey()) || "";
   let manual = !!current;
   const fav = "";
   let data = null, timer = null;
@@ -37,7 +44,8 @@
     const side = (ha) => {
       const t = c.competitors.find((x) => x.homeAway === ha);
       return {
-        id: t.team.id, abbr: t.team.abbreviation, name: t.team.displayName,
+        id: t.team.id, abbr: t.team.abbreviation || t.team.shortDisplayName, name: t.team.displayName,
+        rank: t.curatedRank?.current && t.curatedRank.current <= 25 ? t.curatedRank.current : null,
         logo: t.team.logo || `https://a.espncdn.com/i/teamlogos/nfl/500/${t.team.abbreviation.toLowerCase()}.png`,
         score: t.score ?? "", winner: t.winner,
         rec: (t.records || []).find((r) => r.type === "total")?.summary || "",
@@ -71,7 +79,7 @@
   function team(t, g) {
     const lose = g.state === "post" && t.winner === false;
     const score = g.state === "pre" ? `<div class="rec">${esc(t.rec)}</div>` : `<div class="score">${esc(t.score)}</div>`;
-    return `<div class="team ${lose ? "loser" : ""}"><div class="abbr">${esc(t.abbr)}</div>${score}</div>`;
+    return `<div class="team ${lose ? "loser" : ""}"><div class="abbr">${t.rank ? `<span class="rank">${t.rank}</span>` : ""}${esc(t.abbr)}</div>${score}</div>`;
   }
 
   function card(g) {
@@ -107,14 +115,17 @@
   // ---------- Single-game view ----------
   const ORDER = { in: 0, pre: 1, post: 2 };
   function sorted() {
+    // College: ranked matchups first within each group
+    const best = (g) => Math.min(g.away.rank || 99, g.home.rank || 99);
     return data.events.map(parse).sort((a, b) =>
-      ORDER[a.state] - ORDER[b.state] || (a.state === "post" ? b.date - a.date : a.date - b.date));
+      ORDER[a.state] - ORDER[b.state] || best(a) - best(b) || (a.state === "post" ? b.date - a.date : a.date - b.date));
   }
   // Default game: first live game, else next kickoff, else most recent final
   function pickDefault(games) { return games[0]?.id || ""; }
 
   function label(g) {
-    const m = `${g.away.abbr} @ ${g.home.abbr}`;
+    const nm = (t) => (t.rank ? `#${t.rank} ` : "") + t.abbr;
+    const m = `${nm(g.away)} @ ${nm(g.home)}`;
     if (g.state === "in") return `● ${m} · ${g.away.score}-${g.home.score} · ${g.halftime ? "Half" : `${ordinal(g.period)} ${g.clock}`}`;
     if (g.state === "post") return `${m} · Final ${g.away.score}-${g.home.score}`;
     return `${m} · ${g.date.toLocaleDateString([], { weekday: "short" })} ${g.date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
@@ -143,15 +154,19 @@
 
     const w = data.week?.number, season = data.season?.year;
     const typ = data.season?.type === 3 ? "Playoffs" : data.season?.type === 1 ? "Preseason" : "Week";
-    $("#week").textContent = w ? `${season} · ${typ} ${w}` : "NFL";
+    const post = league === "cfb" && data.season?.type === 3 ? "Bowls" : null;
+    $("#week").textContent = `${LEAGUES[league].name} · ` + (post || (w ? `${season} · ${typ} ${w}` : season || ""));
   }
 
   async function load() {
     $("#refresh").classList.add("spin");
     try {
-      const r = await fetch(`${API}?_=${Date.now()}`, { cache: "no-store" });
+      const lg = league, u = LEAGUES[lg].url;
+      const r = await fetch(`${u}${u.includes("?") ? "&" : "?"}_=${Date.now()}`, { cache: "no-store" });
       if (!r.ok) throw new Error(r.status);
-      data = await r.json();
+      const json = await r.json();
+      if (lg !== league) return; // user switched leagues mid-request
+      data = json;
       render();
       $("#updated").textContent = `Updated ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", second: "2-digit" })}`;
     } catch (e) {
@@ -170,9 +185,28 @@
   }
 
   pickEl.addEventListener("change", () => {
-    current = pickEl.value; manual = true; store.setItem("nfl-game", current); render();
+    current = pickEl.value; manual = true; store.setItem(gameKey(), current); render();
   });
   $("#refresh").addEventListener("click", load);
+
+  // League switch (NFL / College)
+  function setLeagueButtons() {
+    document.querySelectorAll(".league").forEach((b) => {
+      const on = b.dataset.league === league;
+      b.classList.toggle("active", on); b.setAttribute("aria-pressed", on);
+    });
+  }
+  document.querySelectorAll(".league").forEach((b) => b.addEventListener("click", () => {
+    if (b.dataset.league === league) return;
+    league = b.dataset.league; store.setItem("sw-league", league);
+    current = store.getItem(gameKey()) || ""; manual = !!current; data = null;
+    setLeagueButtons();
+    pickEl.innerHTML = "<option>Loading games…</option>";
+    gamesEl.innerHTML = '<div class="card skeleton"></div>';
+    $("#others").textContent = ""; $("#week").textContent = `${LEAGUES[league].name} · Loading…`;
+    load();
+  }));
+  setLeagueButtons();
   // Refresh immediately when the app comes back to the foreground
   document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 

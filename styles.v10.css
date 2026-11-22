@@ -152,3 +152,12 @@ h1{white-space:nowrap}
   h1{font-size:17px}
   #pick{max-width:160px}
 }
+
+/* Dropdown list: readable dark menu everywhere (fixes white group headings) */
+select option,select optgroup{background:#1a120e;color:#f5f1ee}
+select optgroup{color:#f5c518;font-weight:700;font-style:normal}
+select option:checked{background:#2f6feb;color:#fff}
+
+/* College rankings */
+.rank{font-size:.62em;color:var(--muted);font-weight:600;margin-right:3px;vertical-align:.25em}
+select,html.embed select{background-color:#241a15;color:#f5f1ee}
