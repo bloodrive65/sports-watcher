@@ -79,7 +79,7 @@
   function team(t, g) {
     const lose = g.state === "post" && t.winner === false;
     const score = g.state === "pre" ? `<div class="rec">${esc(t.rec)}</div>` : `<div class="score">${esc(t.score)}</div>`;
-    return `<div class="team ${lose ? "loser" : ""}"><div class="abbr">${t.rank ? `<span class="rank">${t.rank}</span>` : ""}${esc(t.abbr)}</div>${score}</div>`;
+    return `<div class="team ${lose ? "loser" : ""}"><div class="abbr">${t.rank ? `<span class="rank">#${t.rank}</span>` : ""}${esc(t.abbr)}</div>${score}</div>`;
   }
 
   function card(g) {
