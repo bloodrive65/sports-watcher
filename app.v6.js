@@ -29,6 +29,15 @@
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const ordinal = (n) => (n > 4 ? (n === 5 ? "OT" : `${n - 4}OT`) : ["", "1st", "2nd", "3rd", "4th"][n]);
 
+  // Plain football shown when a team isn't set yet (TBD) or a logo fails to load
+  const PLACEHOLDER = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g transform="rotate(-35 32 32)">' +
+    '<ellipse cx="32" cy="32" rx="27" ry="16" fill="#8b4a22" stroke="#5e2f12" stroke-width="2"/>' +
+    '<path d="M11 24.5c3 1.2 3 13.8 0 15M53 24.5c-3 1.2-3 13.8 0 15" stroke="#f5f1ee" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
+    '<path d="M21 32h22" stroke="#f5f1ee" stroke-width="2.4" stroke-linecap="round"/>' +
+    '<path d="M25 28.5v7M29 28.5v7M33 28.5v7M37 28.5v7M41 28.5v7" stroke="#f5f1ee" stroke-width="2" stroke-linecap="round"/>' +
+    '</g></svg>');
+  window.SW_PLACEHOLDER = PLACEHOLDER;
   const BALL = `<svg class="ball" viewBox="0 0 34 20" aria-hidden="true"><ellipse cx="17" cy="10" rx="16" ry="9" fill="#2f6feb"/><path d="M10 10h14M13.5 7v6M17 7v6M20.5 7v6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`;
   const TV = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg>`;
 
@@ -46,7 +55,8 @@
       return {
         id: t.team.id, abbr: t.team.abbreviation || t.team.shortDisplayName, name: t.team.displayName,
         rank: t.curatedRank?.current && t.curatedRank.current <= 25 ? t.curatedRank.current : null,
-        logo: t.team.logo || `https://a.espncdn.com/i/teamlogos/nfl/500/${t.team.abbreviation.toLowerCase()}.png`,
+        logo: t.team.logo || (league === "nfl" && t.team.abbreviation && +t.team.id > 0
+          ? `https://a.espncdn.com/i/teamlogos/nfl/500/${t.team.abbreviation.toLowerCase()}.png` : PLACEHOLDER),
         score: t.score ?? "", winner: t.winner,
         rec: (t.records || []).find((r) => r.type === "total")?.summary || "",
       };
@@ -91,11 +101,11 @@
     return `
     <article class="card ${isFav ? "fav" : ""}" data-id="${g.id}">
       <div class="row">
-        <img class="logo-t" src="${esc(g.away.logo)}" alt="${esc(g.away.name)}" loading="lazy">
+        <img class="logo-t" src="${esc(g.away.logo)}" alt="${esc(g.away.name)}" loading="lazy" onerror="this.onerror=null;this.src=window.SW_PLACEHOLDER">
         ${team(g.away, g)}
         ${middle(g)}
         ${team(g.home, g)}
-        <img class="logo-t" src="${esc(g.home.logo)}" alt="${esc(g.home.name)}" loading="lazy">
+        <img class="logo-t" src="${esc(g.home.logo)}" alt="${esc(g.home.name)}" loading="lazy" onerror="this.onerror=null;this.src=window.SW_PLACEHOLDER">
       </div>
       <div class="sit">
         ${timeouts(g.awayTO, g.state)}
