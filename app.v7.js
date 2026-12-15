@@ -31,12 +31,7 @@
 
   // Plain football shown when a team isn't set yet (TBD) or a logo fails to load
   const PLACEHOLDER = "data:image/svg+xml," + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><g transform="rotate(-35 32 32)">' +
-    '<ellipse cx="32" cy="32" rx="27" ry="16" fill="#8b4a22" stroke="#5e2f12" stroke-width="2"/>' +
-    '<path d="M11 24.5c3 1.2 3 13.8 0 15M53 24.5c-3 1.2-3 13.8 0 15" stroke="#f5f1ee" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
-    '<path d="M21 32h22" stroke="#f5f1ee" stroke-width="2.4" stroke-linecap="round"/>' +
-    '<path d="M25 28.5v7M29 28.5v7M33 28.5v7M37 28.5v7M41 28.5v7" stroke="#f5f1ee" stroke-width="2" stroke-linecap="round"/>' +
-    '</g></svg>');
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"> <defs><clipPath id="b"><path d="M5 50C17 12 83 12 95 50C83 88 17 88 5 50Z"/></clipPath></defs> <g transform="rotate(-40 50 50)" stroke-linecap="round" stroke-linejoin="round"> <path d="M5 50C17 12 83 12 95 50C83 88 17 88 5 50Z" fill="#a4532c"/> <g clip-path="url(#b)"> <path d="M0 50C16 90 84 90 100 50C82 78 18 78 0 50Z" fill="#82391c"/> <rect x="17" y="-5" width="10" height="110" fill="#f4f4f4" stroke="#141414" stroke-width="2.6"/> <rect x="73" y="-5" width="10" height="110" fill="#f4f4f4" stroke="#141414" stroke-width="2.6"/> <path d="M18.3 71h7.4v30h-7.4zM74.3 71h7.4v30h-7.4z" fill="#d4d4d4"/> <path d="M0 50H37M63 50H100" stroke="#141414" stroke-width="2.6"/> </g> <path d="M37 50H63" stroke="#141414" stroke-width="6"/> <path d="M37 50H63" stroke="#fff" stroke-width="2.2"/> <g stroke="#141414" stroke-width="6.4"><path d="M41 43v14M47 43v14M53 43v14M59 43v14"/></g> <g stroke="#fff" stroke-width="2.6"><path d="M41 43v14M47 43v14M53 43v14M59 43v14"/></g> <path d="M5 50C17 12 83 12 95 50C83 88 17 88 5 50Z" fill="none" stroke="#141414" stroke-width="3.4"/> </g> </svg>');
   window.SW_PLACEHOLDER = PLACEHOLDER;
   const BALL = `<svg class="ball" viewBox="0 0 34 20" aria-hidden="true"><ellipse cx="17" cy="10" rx="16" ry="9" fill="#2f6feb"/><path d="M10 10h14M13.5 7v6M17 7v6M20.5 7v6" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`;
   const TV = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg>`;
@@ -141,12 +136,30 @@
     return `${m} · ${g.date.toLocaleDateString([], { weekday: "short" })} ${g.date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
   }
 
+  // Shown when nothing is scheduled (offseason, bye weeks, schedule not posted yet)
+  function placeholderCard() {
+    const side = `<img class="logo-t" src="${PLACEHOLDER}" alt="Team to be determined">`;
+    return `
+    <article class="card">
+      <div class="row">
+        ${side}
+        <div class="team"><div class="abbr">TBD</div></div>
+        <div class="mid"><div class="pre">No games<br>scheduled</div></div>
+        <div class="team"><div class="abbr">TBD</div></div>
+        ${side}
+      </div>
+      <div class="sit"><div></div><div></div><div class="dd">${LEAGUES[league].name} schedule not set yet</div><div></div><div></div></div>
+      <div class="bottom"><span class="tv">Check back soon</span><span></span></div>
+    </article>`;
+  }
+
   function fillPicker(games) {
     const groups = [["in", "Live now"], ["pre", "Upcoming"], ["post", "Final"]];
     pickEl.innerHTML = groups.map(([st, name]) => {
       const gs = games.filter((g) => g.state === st);
       return gs.length ? `<optgroup label="${name}">${gs.map((g) => `<option value="${g.id}">${esc(label(g))}</option>`).join("")}</optgroup>` : "";
     }).join("");
+    if (!games.length) pickEl.innerHTML = '<option value="">No games scheduled</option>';
     pickEl.value = current;
   }
 
@@ -157,7 +170,7 @@
     if (!manual) current = pickDefault(games);
     fillPicker(games);
     const g = games.find((x) => x.id === current);
-    gamesEl.innerHTML = g ? card(g) : `<div class="empty">No games on the schedule right now.</div>`;
+    gamesEl.innerHTML = g ? card(g) : placeholderCard();
 
     const others = games.filter((x) => x.state === "in" && x.id !== current).length;
     $("#others").textContent = others ? `${others} other game${others > 1 ? "s" : ""} live, use the menu to switch` : "";
